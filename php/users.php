@@ -1,11 +1,13 @@
 <?php
 // Sends back all users. Admin only.
-require_once 'config.php';
+require_once 'db.php';
+require_once 'auth.php';
 require_admin();
 
-$stmt = $pdo->query(
+$stmt = $conn->query(
     "SELECT id, firstname, lastname, email, role, created_at
-     FROM Users ORDER BY created_at DESC"
+     FROM users ORDER BY created_at DESC"
 );
 
-json_out(['success' => true, 'users' => $stmt->fetchAll()]);
+header('Content-Type: application/json');
+echo json_encode(['success' => true, 'users' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);

@@ -1,11 +1,16 @@
 <?php
 // Validates the info and password rules, hashes the password,
 // and saves the user with a role of Admin or Member. Admin only.
-require_once 'config.php';
+require_once 'db.php';
+require_once 'auth.php';
 require_admin();
 
+header('Content-Type: application/json');
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    json_out(['success' => false, 'errors' => ['Invalid request.']], 405);
+    http_response_code(405);
+    echo json_encode(['success' => false, 'errors' => ['Invalid request.']]);
+    exit;
 }
 
 $firstname = trim($_POST['firstname'] ?? '');
@@ -35,20 +40,23 @@ if (!in_array($role, ['Admin', 'Member'], true)) {
 }
 
 if (!$errors) {
-    $check = $pdo->prepare('SELECT id FROM Users WHERE email = ?');
+    $check = $conn->prepare('SELECT id FROM users WHERE email = ?');
     $check->execute([$email]);
     if ($check->fetch()) $errors[] = 'A user with that email already exists.';
 }
 
 if ($errors) {
-    json_out(['success' => false, 'errors' => $errors], 422);
+    http_response_code(422);
+    echo json_encode(['success' => false, 'errors' => $errors]);
+    exit;
 }
 
 $hash = password_hash($password, PASSWORD_DEFAULT);
 
-$insert = $pdo->prepare(
-    'INSERT INTO Users (firstname, lastname, password, email, role) VALUES (?, ?, ?, ?, ?)'
+$insert = $conn->prepare(
+    'INSERT INTO users (firstname, lastname, password, email, role) VALUES (?, ?, ?, ?, ?)'
 );
 $insert->execute([$firstname, $lastname, $hash, $email, $role]);
 
-json_out(['success' => true, 'message' => "$firstname $lastname was added as a $role."], 201);
+http_response_code(201);
+echo json_encode(['success' => true, 'message' => "$firstname $lastname was added as a $role."]);

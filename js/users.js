@@ -64,7 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const data = await res.json();
       if (res.status === 401) { window.location.href = 'index.html'; return; }
       if (!data.success) {
-        showMessages('error', data.errors || ['Could not load users.']);
+        showMessages('error', data.errors || [data.message || 'Could not load users.']);
         tbody.replaceChildren();
         return;
       }
@@ -108,7 +108,7 @@ document.addEventListener('DOMContentLoaded', () => {
         showMessages('success', [data.message]);
         loadUsers();
       } else {
-        showMessages('error', data.errors || ['Could not save the user.']);
+        showMessages('error', data.errors || [data.message || 'Could not save the user.']);
       }
     } catch {
       showMessages('error', ['Could not save the user. Try again.']);
