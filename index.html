@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dolphin CRM</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+
+    <header class="topbar">
+        <span class="logo">Dolphin CRM</span>
+    </header>
+
+    <div class="layout">
+
+        <aside class="sidebar">
+
+            <a href="#dashboard" data-page="dashboard" aria-current="page">
+                Home
+            </a>
+
+            <a href="#new-contact" data-page="new-contact">
+                New Contact
+            </a>
+
+            <a href="#users" data-page="users" id="users-nav">
+                Users
+            </a>
+
+            <hr>
+
+            <a href="php/logout.php" id="logout-link">
+                Logout
+            </a>
+
+        </aside>
+
+        <main id="main-content" class="content">
+
+            <h1>Dashboard</h1>
+            <p>Loading dashboard...</p>
+
+        </main>
+
+    </div>
+
+    <script src="js/notes.js"></script>
+    <script src="js/app.js"></script>
+
+</body>
+</html>
