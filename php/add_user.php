@@ -1,11 +1,11 @@
 <?php
 // Validates the info and password rules, hashes the password,
 // and saves the user with a role of Admin or Member. Admin only.
-require_once 'config.php';
-require_admin();
+require_once 'auth.php';
+require_once 'db.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    json_out(['success' => false, 'errors' => ['Invalid request.']], 405);
+    json_encode(['success' => false, 'errors' => ['Invalid request.']], 405);
 }
 
 $firstname = trim($_POST['firstname'] ?? '');
@@ -41,7 +41,7 @@ if (!$errors) {
 }
 
 if ($errors) {
-    json_out(['success' => false, 'errors' => $errors], 422);
+    json_encode(['success' => false, 'errors' => $errors], 422);
 }
 
 $hash = password_hash($password, PASSWORD_DEFAULT);
@@ -51,4 +51,4 @@ $insert = $pdo->prepare(
 );
 $insert->execute([$firstname, $lastname, $hash, $email, $role]);
 
-json_out(['success' => true, 'message' => "$firstname $lastname was added as a $role."], 201);
+json_encode(['success' => true, 'message' => "$firstname $lastname was added as a $role."], 201);
