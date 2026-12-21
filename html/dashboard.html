@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Dashboard | Dolphin CRM</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="css/styles.css">
+        <script src="js/contact.js" defer></script>
+    </head>
+
+    <body>
+        <header class="topbar">
+            <span class="logo" aria-hidden="true">&#128044;</span>
+            <span class="brand">Dolphin CRM</span>
+        </header>
+
+        <div class="layout">
+            <nav class="sidebar" aria-label="Main">
+                <a href="dashboard.html"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Home</a>
+                <a href="new_contact.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18c1.2-2.4 3-3.5 5.5-3.5s4.3 1.1 5.5 3.5"/></svg>New Contact</a>
+                <a href="users.html" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.2-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.500a3.5 3.5 0 010 7M18 14.800c1.9.7 3.1 2.4 3.5 5.2"/></svg>Users</a>
+                <hr>
+                <a href="php/logout.php"><svg viewBox="0 0 24 24"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg>Logout</a>
+            </nav>
+
+            <main class="content">
+                <div class="page-head">
+                    <h1>Dashboard</h1>
+                    <button type="button" id="add-contact-btn" class="btn btn-primary">+ Add Contact</button>
+                </div>
+
+                <section class="card">
+                     <div class = "filter-bar">
+                        <span><strong>Filter By:</strong></span>
+                        <button type="button" class = "filter-btn active" data-filter="all">All</button>
+                        <button type="button" class = "filter-btn" data-filter="sales">Sales Lead</button>
+                        <button type="button" class = "filter-btn" data-filter="support">Support</button>
+                        <button type="button" class = "filter-btn" data-filter="assigned">Assigned to me</button>
+                     </div>
+
+                     <div id="alertBox" class="alert" role="alert">
+                        <div class = "table-wrap"> 
+                            <table class="table" aria-label="Contacts">
+                                <thead>
+                                    <tr><th>Name</th><th>Email</th><th>Company</th><th>Type</th></tr>
+                                </thead>
+                                <tbody id="contacts-body">
+                                    <tr><td colspan="4" class="empty">Loading Recent Contacts&hellip;</td></tr>
+                                    <!-- Recent contacts will be displayed here --->
+                                </tbody>
+                            </table> 
+                        </div>
+                     </div> 
+                </section>
+            </main>
+        </div>
+
+    </body>
+
+</html>
