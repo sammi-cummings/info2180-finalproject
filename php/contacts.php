@@ -8,7 +8,7 @@ $currentUser = $_SESSION['user_id'];
 $filter = (string) ($_GET['filter'] ?? 'all');
 
 $stmt ="SELECT c.id, c.title, c.firstname, c.lastname, c.email, c.company, c.type, c.assigned_to
-    FROM Contacts c";
+    FROM contacts c";
 $params = [];
 
 if($filter === 'sales'){
