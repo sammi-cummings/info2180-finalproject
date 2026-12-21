@@ -1,89 +1,261 @@
-const params = new URLSearchParams(window.location.search);
-const contactId = params.get('id');
 
-async function loadContactDetails() {
-    if (!contactId){
-        showAlert('alertBox', 'Missing contact ID.', 'error')
-        return
+// Dolphin CRM - Contact Details Controller
+
+function initializeContactDetails(contactId) {
+
+    const alertBox = document.getElementById('alertBox');
+    const assignBtn = document.getElementById('assignToMeBtn');
+    const toggleBtn = document.getElementById('ToggleBtn');
+
+    if (!alertBox || !assignBtn || !toggleBtn) {
+        console.error('Contact details elements not found.');
+        return;
     }
 
-    const res = await fetch('../php/contact_details.php?id=${encodeURIComponent(contactId)}')
-    const data = await res.json()
+    let contactLoaded = false;
+    let busy = false;
 
-    if(!res.ok){
-    showAlert('alertBox', data.error || 'Could not load contact details.', 'error')
-    return
+    assignBtn.disabled = true;
+    toggleBtn.disabled = true;
+
+    // Display success or error messages.
+    function showMessage(message, type = 'success') {
+
+        alertBox.textContent = message;
+        alertBox.className = `alert ${type}`;
+    }
+
+    // Format database timestamps.
+    function formatContactDate(value) {
+
+        if (!value) return 'Not available';
+
+        const date = new Date(value.replace(' ', 'T'));
+
+        if (Number.isNaN(date.getTime())) {
+            return value;
+        }
+
+        return date.toLocaleString('en-US', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit'
+        });
+    }
+
+    // Safely update page elements.
+    function setText(id, value) {
+
+        const element = document.getElementById(id);
+
+        if (element) {
+            element.textContent = value || 'Not available';
+        }
+    }
+
+    // Display contact information.
+    function renderContact(contact, currentUser) {
+
+        const fullName = [
+            contact.title,
+            contact.firstname,
+            contact.lastname
+        ].filter(Boolean).join(' ');
+
+        const initials = (
+            (contact.firstname || '').charAt(0) +
+            (contact.lastname || '').charAt(0)
+        ).toUpperCase();
+
+        setText('avatarInitials', initials);
+        setText('contactFullName', fullName);
+
+        setText(
+            'createdMeta',
+            `Created on ${formatContactDate(contact.created_at)} by ${contact.created_by_name || 'Unknown user'}`
+        );
+
+        setText(
+            'updatedMeta',
+            `Updated on ${formatContactDate(contact.updated_at)}`
+        );
+
+        setText('contactEmail', contact.email);
+        setText('contactPhone', contact.telephone);
+        setText('contactCompany', contact.company);
+        setText('contactAssignedTo', contact.assigned_to_name);
+        setText('contactType', contact.type);
+
+        setText(
+            'noteLabel',
+            `Add a note about ${contact.firstname}`
+        );
+
+        // Update the Switch Type button.
+        toggleBtn.textContent =
+            contact.type === 'Sales Lead'
+                ? 'Switch to Support'
+                : 'Switch to Sales Lead';
+
+        // Update the assignment button.
+        const assignedToMe =
+            Number(contact.assigned_to) === Number(currentUser);
+
+        assignBtn.textContent = assignedToMe
+            ? 'Assigned to me'
+            : 'Assign to me';
+
+        assignBtn.disabled = assignedToMe;
+        toggleBtn.disabled = false;
+    }
+
+    // Retrieve contact information.
+    async function loadContactDetails() {
+
+        try {
+
+            const response = await fetch(
+                `php/contact.php?id=${encodeURIComponent(contactId)}`,
+                {
+                    credentials: 'same-origin',
+                    cache: 'no-store'
+                }
+            );
+
+            if (response.status === 401) {
+                window.location.href = 'html/login.html';
+                return false;
+            }
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success || !data.contact) {
+
+                throw new Error(
+                    data.message || 'Could not load contact details.'
+                );
+            }
+
+            // Ignore responses after navigating away.
+            if (!alertBox.isConnected) return false;
+
+            renderContact(data.contact, data.current_user);
+
+            contactLoaded = true;
+
+            return true;
+
+        } catch (error) {
+
+            contactLoaded = false;
+
+            assignBtn.disabled = true;
+            toggleBtn.disabled = true;
+
+            showMessage(error.message, 'error');
+
+            return false;
+        }
+    }
+
+    // Update contact information.
+    async function updateContact(action) {
+
+        if (busy || !contactLoaded) return;
+
+        busy = true;
+
+        assignBtn.disabled = true;
+        toggleBtn.disabled = true;
+
+        try {
+
+            const body = new URLSearchParams({
+                id: contactId,
+                action: action
+            });
+
+            const response = await fetch(
+                'php/update_contact.php',
+                {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    body: body
+                }
+            );
+
+            if (response.status === 401) {
+                window.location.href = 'html/login.html';
+                return;
+            }
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+
+                throw new Error(
+                    data.message || 'Could not update contact.'
+                );
+            }
+
+            const refreshed = await loadContactDetails();
+
+            if (refreshed) {
+                showMessage(data.message, 'success');
+            }
+
+        } catch (error) {
+
+            await loadContactDetails();
+
+            showMessage(error.message, 'error');
+
+        } finally {
+
+            busy = false;
+        }
+    }
+
+    // Switch between Sales Lead and Support.
+    toggleBtn.addEventListener('click', () => {
+
+        updateContact('toggle_type');
+    });
+
+    // Assign the contact to the logged-in user.
+    assignBtn.addEventListener('click', () => {
+
+        updateContact('assign_to_me');
+    });
+
+    // Load contact details and initialize Notes Management.
+    async function initialize() {
+
+        const loaded = await loadContactDetails();
+
+        if (loaded && alertBox.isConnected) {
+
+            if (typeof initializeNotes === 'function') {
+
+                initializeNotes(contactId);
+
+            } else {
+
+                console.error('Notes controller not found.');
+            }
+        }
+    }
+
+    initialize();
 }
 
-const c = data.contact
-const fullName = '${c.title} ${c.firstname} ${c.lastname}'
+// Initialize when Contact Details is loaded through AJAX.
+document.addEventListener('crm:page-loaded', event => {
 
-document.getElementById('avatarInitials').textContent = "${(c.firstname[0] || '').toUpperCase()}${(c.lastname[0] || '').toUpperCase()}"
-document.getElementById('contactFullName').textContent = fullName
-document.getElementById('createdMeta').textContent = 'Created on ${formatDateReadable(c.created_at)} by ${c.created_by_name}'
-document.getElementById('updatedMeta').textContent = 'Updated on ${formatDateReadable(c.updated_at)}'
+    if (event.detail.page === 'contact-details') {
 
-document.getElementById('contactEmail').textContent = c.email
-document.getElementById('contactTelephone').textContent = c.telephone
-document.getElementById('contactCompany').textContent = c.company
-document.getElementById('contactAssignedTo').textContent = c.assigned_to_name
-
-const toggleBtn = document.getElementById('toggleTypeBtn)')
-toggleBtn.textContent = c.type === 'Sales Lead' ? 'Switch to Support' : 'Switch to Sales Lead'
-
-document.getElementById('notesLabel').textContent = 'Add a note about ${c.firstname}'
-
-const notesList = document.getElementById('notesList')
-if(!data.notes.length){
-    notesList.innerHTML = '<p class="meta-text">No notes recorded yet.</p>'
-}else{
-    notesList.innerHTML = data.notes.map((n) =>
-    "<div class='note-item'><div class='note-author'>${escapeHtml(n.authur_name)}</div><div>${escapeHtml(n.comment)}</div><div class='note-date'>${escapeHtml(formatDateReadable(n.created_at))}</div>"
-).join("")
-}
-}
-
-document.getElementById('toggleTypeBtn').addEventListener('click', async () => {
-    const body =  new URLSearchParams({id: contactId })
-    const res = await fetch('../php/update_contact.php', {method: 'POST', body})
-    const data = await res.json()
-
-    if (!res.ok){
-        showAlert('alertBox', data.error || 'Could not switch contact type.', 'error')
-        return
+        initializeContactDetails(event.detail.contactId);
     }
-
-    showAlert('alertBox', data.message, 'success')
-    loadContactDetails()
-})
-
-document.getElementById('addNoteForm').addEventListener('submit', async(e) =>{
-    e.preventDefault()
-
-    const comment = document.getElementById('noteComment').value.trim()
-    
-    if (!res.ok){
-        showAlert('alertBox','Please enter a note before saving.', 'error')
-        return
-    }
-
-    const body =  new URLSearchParams({contact_id: contactId, comment })
-    const res = await fetch('../php/notes.php', {method: 'POST', body})
-    const data = await res.json()
-
-    if (!res.ok){
-        showAlert('alertBox', data.error || 'Could not add note.', 'error')
-        return
-    }
-
-    document.getElementById('noteComment').value = ''
-    showAlert('alertBox', data.message, 'success')
-    loadContactDetails()
-})
-
-(async () =>{
-    const user = await initSession(false)
-    if(user){
-        loadContactDetails();
-    }
-})()
+});

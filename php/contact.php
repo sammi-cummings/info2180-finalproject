@@ -1,42 +1,108 @@
+
 <?php
-require_once 'auth.php';
-require_once 'db.php';
 
-$currentUser = $_SESSION['user_id'];
-$id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
+require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/db.php';
 
-if (!$id) {
-    echo json_encode(['error' => 'Invalid contact ID.'], 400);
+header('Content-Type: application/json');
+header('Cache-Control: no-store');
+
+// Only allow GET requests.
+if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+
+    http_response_code(405);
+
+    echo json_encode([
+        'success' => false,
+        'message' => 'Invalid request method.'
+    ]);
+
+    exit;
 }
 
-$sql = ' SELECT c.*, 
-CONCAT_WS(" ", assign.firstname, assign.lastname) AS assigned_to_name
-CONCAT_WS(" ", create.firstname, create.lastname) AS created_by_name
-FROM contacts c
-JOIN users assign ON  c. assigned_to = assign.id
-JOIN users create ON c.created_by = create.id
-WHERE c.id = :id
-LIMIT 1';
+// Retrieve the authenticated user.
+$currentUser = (int) $_SESSION['user_id'];
 
-$stmt = $pdo->prepare($sql);
-$stmt->execute(['id' => $id]);
-$contact = $stmt->fetch();
-
-if (!$contact){
-    echo json_encode(['error' => 'Contact not found.'], 404);
-}
-
-$notesStmt = $pdo->prepare(
-    'SELECT N.id, n.comment, n.created_at,
-    CONCAT_WS(" ", a.firstname, a.lastname) AS author_name
-    FROM notes n
-    JOIN users u ON n.created_by = u.id
-    WHERE n.contact_id = :contact_id
-    ORDER BY n.created_at DESC'
+// Validate the contact ID.
+$id = filter_var(
+    $_GET['id'] ?? null,
+    FILTER_VALIDATE_INT,
+    ['options' => ['min_range' => 1]]
 );
-$notesStmt->execute(['contact_id' => $id]);
-$notes = $notesStmt->fetch();
 
-echo json_encode(['contacts' => $contact,
-'notes' => $notes,
-'current_user' => $currentUser]);
+if ($id === false) {
+
+    http_response_code(400);
+
+    echo json_encode([
+        'success' => false,
+        'message' => 'Invalid contact ID.'
+    ]);
+
+    exit;
+}
+
+try {
+
+    // Retrieve contact details and associated users.
+    $sql = "SELECT
+                c.*,
+                CONCAT_WS(
+                    ' ',
+                    assigned.firstname,
+                    assigned.lastname
+                ) AS assigned_to_name,
+                CONCAT_WS(
+                    ' ',
+                    creator.firstname,
+                    creator.lastname
+                ) AS created_by_name
+            FROM contacts c
+            LEFT JOIN users assigned
+                ON c.assigned_to = assigned.id
+            LEFT JOIN users creator
+                ON c.created_by = creator.id
+            WHERE c.id = :id
+            LIMIT 1";
+
+    $stmt = $conn->prepare($sql);
+
+    $stmt->execute([
+        'id' => $id
+    ]);
+
+    $contact = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    // Handle contacts that do not exist.
+    if (!$contact) {
+
+        http_response_code(404);
+
+        echo json_encode([
+            'success' => false,
+            'message' => 'Contact not found.'
+        ]);
+
+        exit;
+    }
+
+    // Return contact information.
+    echo json_encode([
+        'success' => true,
+        'contact' => $contact,
+        'current_user' => $currentUser
+    ]);
+
+} catch (PDOException $e) {
+
+    error_log(
+        'Contact retrieval error: ' . $e->getMessage()
+    );
+
+    http_response_code(500);
+
+    echo json_encode([
+        'success' => false,
+        'message' => 'Unable to retrieve contact details.'
+    ]);
+}
